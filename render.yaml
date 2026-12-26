@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: documind-ai
+    runtime: docker
+    plan: 1c-2g
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    disk:
+      name: documind-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true

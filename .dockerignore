@@ -1,0 +1,16 @@
+.git
+**/.env
+**/.env.local
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+**/.next
+**/.next-documind
+**/*.tsbuildinfo
+frontend/next-env.d.ts
+backend/data
+**/*.db
+**/*.db-*
+**/*.eml
