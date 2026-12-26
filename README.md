@@ -119,6 +119,29 @@ The first upload downloads the FastEmbed model to the disk and can take longer. 
 
 For a local proxy check, build the frontend with `NEXT_PUBLIC_API_URL=same-origin` and `API_PROXY_URL=http://127.0.0.1:8000`, then run `deploy/smoke_proxy.py` with the backend Python environment while port 8000 is free. The Docker image sets these variables during its build automatically.
 
+### Separate Render services
+
+For two services, create two **Web Services** from the same repository. The Next.js app uses dynamic routes and its API proxy, so deploy it as a web service. The existing Blueprint above remains available for a single-service deployment.
+
+1. Create the backend with Docker, root directory `backend`, and Dockerfile `./Dockerfile`. Attach a persistent disk at `/var/data` on a paid instance. Set the following environment variables in Render.
+
+   | Variable | Value |
+   | --- | --- |
+   | `ENVIRONMENT` | `production` |
+   | `COOKIE_SECURE` | `true` |
+   | `SECRET_KEY` | A random secret of at least 32 characters |
+   | `GEMINI_API_KEY` | Your Gemini API key |
+   | `DATABASE_URL` | `sqlite:////var/data/documind.db` |
+   | `UPLOAD_DIR` | `/var/data/uploads` |
+   | `EMBEDDING_CACHE_DIR` | `/var/data/model-cache` |
+   | `FRONTEND_URL` | The exact frontend HTTPS origin, once known |
+   | `BACKEND_URL` | The backend HTTPS origin |
+
+2. Create the frontend with Docker, root directory `frontend`, and Dockerfile `./Dockerfile`. Set `NEXT_PUBLIC_API_URL=same-origin` and `API_PROXY_URL` to the backend HTTPS origin, for example `https://documind-ai-backend.onrender.com`. Render passes these values to the Docker build. Deploy the frontend, then update the backend's `FRONTEND_URL` to the actual frontend origin and redeploy it. Use origins without trailing slashes.
+3. Open the frontend URL, register, upload a document, ask a question and click its citation. Check `/api/health` on the frontend if the proxy fails. Rebuild the frontend whenever `API_PROXY_URL` changes.
+
+The browser calls the frontend's `/api` proxy, keeping the session cookie on the frontend origin. FastAPI permits the configured frontend origin through CORS and the request-origin check. Keep secrets in Render's environment settings. Configure SMTP there if password reset email is needed.
+
 ## Structure
 
 ```text

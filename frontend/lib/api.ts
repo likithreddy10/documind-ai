@@ -1,4 +1,6 @@
-const configuredApi = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// Production can use the Next.js /api proxy to keep session cookies first-party.
+const configuredApi = process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === 'production' ? 'same-origin' : 'http://localhost:8000');
 export const API = configuredApi === 'same-origin' ? '' : configuredApi.replace(/\/$/, '');
 
 function errorMessage(detail: unknown): string {
