@@ -16,3 +16,4 @@ backend/data/
 *.tsbuildinfo
 frontend/next-env.d.ts
 *.eml
+.env.oracle

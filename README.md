@@ -142,6 +142,37 @@ For two services, create two **Web Services** from the same repository. The Next
 
 The browser calls the frontend's `/api` proxy, keeping the session cookie on the frontend origin. FastAPI permits the configured frontend origin through CORS and the request-origin check. Keep secrets in Render's environment settings. Configure SMTP there if password reset email is needed.
 
+## Deploy on Oracle Cloud Always Free
+
+This option runs the existing Docker application on an Oracle Cloud Infrastructure (OCI) Linux VM. Docker volumes preserve the database, uploads, model cache and HTTPS certificates across container restarts. The VM and its public network must be configured in your OCI account.
+
+1. In [OCI Free Tier](https://www.oracle.com/cloud/free/), create an **Always Free-eligible** Ubuntu VM in your home region. An Ampere A1 Flex instance with up to 2 OCPUs and 12 GB RAM fits the documented monthly free compute allowance when allocated to one VM. Capacity may be unavailable. Check the [current limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) before creating resources. Avoid paid shapes and extras. Idle free instances may be reclaimed.
+2. Assign a public IPv4 address. Allow inbound TCP 80 and 443 in the OCI network security rules and the VM firewall. Restrict SSH port 22 to your IP. Point a DNS A record for your hostname to the VM's public IP. A public hostname is needed for the HTTPS setup.
+3. Install Git and [Docker Engine with the Compose plugin](https://docs.docker.com/engine/install/ubuntu/) on the VM. Confirm `docker compose version` works. If your user cannot access Docker, use `sudo` for the Docker commands below.
+4. Clone the repository and create the private configuration on the VM.
+
+   ```bash
+   git clone https://github.com/likithreddy10/documind-ai.git
+   cd documind-ai
+   cp .env.oracle.example .env.oracle
+   chmod 600 .env.oracle
+   openssl rand -hex 48
+   nano .env.oracle
+   ```
+
+   Set `APP_DOMAIN` to your public hostname without `https://`, `SECRET_KEY` to the generated value, and `GEMINI_API_KEY` to your Gemini key. SMTP settings are optional for password reset emails. Keep `.env.oracle` private and never commit it.
+5. Build and start the services.
+
+   ```bash
+   docker compose --env-file .env.oracle -f compose.oracle.yml up -d --build
+   docker compose --env-file .env.oracle -f compose.oracle.yml ps
+   docker compose --env-file .env.oracle -f compose.oracle.yml logs -f
+   ```
+
+   Open `https://YOUR_HOSTNAME` after Caddy obtains a certificate. DNS must resolve to the VM and ports 80 and 443 must be reachable. Register, upload a document and ask a question. The first upload downloads the embedding model.
+
+To deploy later changes, run `git pull` and repeat the `up -d --build` command. The named `app-data` volume holds user data. Back it up regularly and avoid `docker compose down -v`, which deletes volumes. The initial build on ARM may take time; check the build logs if Python dependencies fail to install. Hosting within free limits does not guarantee free Gemini API usage or domain registration.
+
 ## Structure
 
 ```text

@@ -14,3 +14,4 @@ backend/data
 **/*.db
 **/*.db-*
 **/*.eml
+.env.oracle
